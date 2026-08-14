@@ -2,7 +2,9 @@
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_pixels.h>
+#include <SDL3/SDL_rect.h>
 #include <SDL3/SDL_render.h>
+#include <SDL3/SDL_scancode.h>
 #include <SDL3/SDL_surface.h>
 #include <SDL3/SDL_timer.h>
 #include <SDL3/SDL_video.h>
@@ -20,6 +22,13 @@
 
 const int FPS = 60;
 const int DELAY_TIME = 1000 / FPS;
+
+void move_padel(SDL_FRect *padel, float movement) {
+    float next_y = padel->y + movement;
+    if (next_y + PADEL_HEIGHT > WINDOW_HEIGHT || next_y < 0) 
+        return;
+    padel->y += movement;
+}
 
 int main(void) {
     SDL_Window *window;
@@ -91,6 +100,13 @@ int main(void) {
         .h = PADEL_HEIGHT
     };
 
+    SDL_FRect centered_border = (SDL_FRect) {
+        .x = (float)WINDOW_WIDTH / 2,
+        .y = 0,
+        .w = 1,
+        .h = WINDOW_HEIGHT 
+    };
+
     uint8_t running = 1;
     uint32_t frame_start;
     int frame_time;
@@ -102,6 +118,32 @@ int main(void) {
             if (event.type == SDL_EVENT_QUIT) {
                 running = 0;
             }
+            if (event.type == SDL_EVENT_KEY_DOWN) {
+                if (event.key.scancode == SDL_SCANCODE_UP) {
+                    move_padel(
+                            &padel1,
+                            -10
+                            );
+                }
+                if (event.key.scancode == SDL_SCANCODE_DOWN) {
+                    move_padel(
+                            &padel1,
+                            10
+                            );
+                }
+                if (event.key.scancode == SDL_SCANCODE_K) {
+                    move_padel(
+                            &padel2,
+                            -10
+                            );
+                }
+                if (event.key.scancode == SDL_SCANCODE_J) {
+                    move_padel(
+                            &padel2,
+                            10
+                            );
+                }
+            }
         }
 
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
@@ -110,6 +152,7 @@ int main(void) {
 
         SDL_RenderFillRect(renderer, &padel1);
         SDL_RenderFillRect(renderer, &padel2);
+        SDL_RenderFillRect(renderer, &centered_border);
 
         SDL_RenderPresent(renderer);
 
