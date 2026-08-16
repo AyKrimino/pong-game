@@ -38,6 +38,7 @@ typedef enum BallOwner {
 typedef struct Ball {
     SDL_FRect ball;
     ball_owner_t ball_owner;
+    direction_t direction;
 } ball_t;
 
 void init_ball_for_padel1(
@@ -90,7 +91,6 @@ void control_ball(
         ball_t *ball,
         SDL_FRect *padel1,
         SDL_FRect *padel2,
-        direction_t *direction,
         uint8_t *player1_score,
         uint8_t *player2_score
         ) {
@@ -98,15 +98,15 @@ void control_ball(
         return;
     }
 
-    float next_x = ball->ball.x + direction->x;
-    float next_y = ball->ball.y + direction->y;
+    float next_x = ball->ball.x + ball->direction.x;
+    float next_y = ball->ball.y + ball->direction.y;
 
     if (
             next_x < padel1->x + padel1->w &&
             next_y + ball->ball.h >= padel1->y &&
             next_y <= padel1->y + padel1->h
        ) {
-        direction->x = 10;
+        ball->direction.x = 10;
     }
 
     if (
@@ -114,21 +114,21 @@ void control_ball(
             next_y + ball->ball.h >= padel2->y &&
             next_y <= padel2->y + padel2->h
        ) {
-        direction->x = -10;
+        ball->direction.x = -10;
     }
 
-    ball->ball.x += direction->x;
-    ball->ball.y += direction->y;
+    ball->ball.x += ball->direction.x;
+    ball->ball.y += ball->direction.y;
 
     if (ball->ball.x > WINDOW_WIDTH) {
         (*player1_score)++;
-        direction->x = -10;
+        ball->direction.x = -10;
         printf("player1 %d - %d player2\n", *player1_score, *player2_score);
         init_ball_for_padel2(ball, padel2);
         return;
     } else if (ball->ball.x < 0) {
         (*player2_score)++;
-        direction->x = 10;
+        ball->direction.x = 10;
         printf("player1 %d - %d player2\n", *player1_score, *player2_score);
         init_ball_for_padel1(ball, padel1);
         return;
@@ -217,15 +217,19 @@ int main(void) {
             .w = 20,
             .h = 20
         },
-        .ball_owner = PLAYER1
+        .ball_owner = PLAYER1,
+        .direction = {
+            .x = 10,
+            .y = 0
+        }
     };
 
     init_ball_for_padel1(&ball, &padel1);
 
-    direction_t direction = {
-        .x = 10,
-        .y = 0,
-    };
+    // direction_t direction = {
+    //     .x = 10,
+    //     .y = 0,
+    // };
 
     uint8_t player1_score = 0;
     uint8_t player2_score = 0;
@@ -282,7 +286,6 @@ int main(void) {
                 &ball,
                 &padel1,
                 &padel2,
-                &direction,
                 &player1_score,
                 &player2_score
                 );
