@@ -49,6 +49,11 @@ typedef struct Ball {
     ball_direction_t direction;
 } ball_t;
 
+typedef struct Player {
+    SDL_FRect padel;
+    uint8_t score;
+} player_t;
+
 void init_ball_for_padel1(
         ball_t *ball,
         SDL_FRect *padel
@@ -115,10 +120,8 @@ void move_padel2(
 
 void control_ball(
         ball_t *ball,
-        SDL_FRect *padel1,
-        SDL_FRect *padel2,
-        uint8_t *player1_score,
-        uint8_t *player2_score
+        player_t *player1,
+        player_t *player2
         ) {
     if (ball->ball_owner != NONE) {
         return;
@@ -128,17 +131,17 @@ void control_ball(
     float next_y = ball->ball.y + ball->direction.y;
 
     if (
-            next_x < padel1->x + padel1->w &&
-            next_y + ball->ball.h >= padel1->y &&
-            next_y <= padel1->y + padel1->h
+            next_x < player1->padel.x + player1->padel.w &&
+            next_y + ball->ball.h >= player1->padel.y &&
+            next_y <= player1->padel.y + player1->padel.h
        ) {
         ball->direction.x = 10;
     }
 
     if (
-            next_x > padel2->x && 
-            next_y + ball->ball.h >= padel2->y &&
-            next_y <= padel2->y + padel2->h
+            next_x > player2->padel.x && 
+            next_y + ball->ball.h >= player2->padel.y &&
+            next_y <= player2->padel.y + player2->padel.h
        ) {
         ball->direction.x = -10;
     }
@@ -147,16 +150,16 @@ void control_ball(
     ball->ball.y += ball->direction.y;
 
     if (ball->ball.x > WINDOW_WIDTH) {
-        (*player1_score)++;
+        player1->score++;
         ball->direction.x = -10;
-        printf("player1 %d - %d player2\n", *player1_score, *player2_score);
-        init_ball_for_padel2(ball, padel2);
+        printf("player1 %d - %d player2\n", player1->score, player2->score);
+        init_ball_for_padel2(ball, &player2->padel);
         return;
     } else if (ball->ball.x < 0) {
-        (*player2_score)++;
+        player2->score++;
         ball->direction.x = 10;
-        printf("player1 %d - %d player2\n", *player1_score, *player2_score);
-        init_ball_for_padel1(ball, padel1);
+        printf("player1 %d - %d player2\n", player1->score, player2->score);
+        init_ball_for_padel1(ball, &player1->padel);
         return;
     }
 }
@@ -217,18 +220,24 @@ int main(void) {
             SDL_SCALEMODE_NEAREST
             );
 
-    SDL_FRect padel1 = (SDL_FRect) {
-        .x = 40,
-        .y = (float)WINDOW_HEIGHT - 1.5 * (float)PADEL_HEIGHT,
-        .w = PADEL_WIDTH,
-        .h = PADEL_HEIGHT
+    player_t player1 = (player_t) {
+        .padel = (SDL_FRect) {
+            .x = 40,
+            .y = (float)WINDOW_HEIGHT - 1.5 * (float)PADEL_HEIGHT,
+            .w = PADEL_WIDTH,
+            .h = PADEL_HEIGHT
+        },
+        .score = 0
     };
 
-    SDL_FRect padel2 = (SDL_FRect) {
-        .x = WINDOW_WIDTH - PADEL_WIDTH * 2, 
-        .y = 0.5 * (float)PADEL_HEIGHT,
-        .w = PADEL_WIDTH,
-        .h = PADEL_HEIGHT
+    player_t player2 = (player_t) {
+        .padel = (SDL_FRect) {
+            .x = WINDOW_WIDTH - PADEL_WIDTH * 2, 
+            .y = 0.5 * (float)PADEL_HEIGHT,
+            .w = PADEL_WIDTH,
+            .h = PADEL_HEIGHT
+        },
+        .score = 0
     };
 
     SDL_FRect centered_border = (SDL_FRect) {
@@ -250,10 +259,7 @@ int main(void) {
         }
     };
 
-    init_ball_for_padel1(&ball, &padel1);
-
-    uint8_t player1_score = 0;
-    uint8_t player2_score = 0;
+    init_ball_for_padel1(&ball, &player1.padel);
 
     uint8_t running = 1;
     uint32_t frame_start;
@@ -274,32 +280,28 @@ int main(void) {
             if (event.type == SDL_EVENT_KEY_DOWN) {
                 if (event.key.scancode == SDL_SCANCODE_UP) {
                     move_padel1(
-                            &padel1,
-                            // -10,
+                            &player1.padel,
                             PLAYER_UP,
                             &ball
                             );
                 }
                 if (event.key.scancode == SDL_SCANCODE_DOWN) {
                     move_padel1(
-                            &padel1,
-                            // 10,
+                            &player1.padel,
                             PLAYER_DOWN,
                             &ball
                             );
                 }
                 if (event.key.scancode == SDL_SCANCODE_K) {
                     move_padel2(
-                            &padel2,
-                            // -10,
+                            &player2.padel,
                             PLAYER_UP,
                             &ball
                             );
                 }
                 if (event.key.scancode == SDL_SCANCODE_J) {
                     move_padel2(
-                            &padel2,
-                            // 10,
+                            &player2.padel,
                             PLAYER_DOWN,
                             &ball
                             );
@@ -309,18 +311,16 @@ int main(void) {
 
         control_ball(
                 &ball,
-                &padel1,
-                &padel2,
-                &player1_score,
-                &player2_score
+                &player1,
+                &player2
                 );
 
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
         SDL_RenderClear(renderer);
         SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
 
-        SDL_RenderFillRect(renderer, &padel1);
-        SDL_RenderFillRect(renderer, &padel2);
+        SDL_RenderFillRect(renderer, &player1.padel);
+        SDL_RenderFillRect(renderer, &player2.padel);
         SDL_RenderFillRect(renderer, &centered_border);
         SDL_RenderFillRect(renderer, &ball.ball);
 
