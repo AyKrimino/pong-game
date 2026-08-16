@@ -24,10 +24,18 @@
 const int FPS = 60;
 const int DELAY_TIME = 1000 / FPS;
 
-typedef struct Direction {
+const float SPEED = 10.0;
+
+
+typedef enum PadelDirection {
+    PLAYER_UP,
+    PLAYER_DOWN,
+} padel_direction_t;
+
+typedef struct BallDirection {
     float x;
     float y;
-} direction_t;
+} ball_direction_t;
 
 typedef enum BallOwner {
     PLAYER1,
@@ -38,7 +46,7 @@ typedef enum BallOwner {
 typedef struct Ball {
     SDL_FRect ball;
     ball_owner_t ball_owner;
-    direction_t direction;
+    ball_direction_t direction;
 } ball_t;
 
 void init_ball_for_padel1(
@@ -61,13 +69,22 @@ void init_ball_for_padel2(
 
 void move_padel1(
         SDL_FRect *padel,
-        float movement,
+        padel_direction_t direction,
         ball_t *ball
         ) {
-    float next_y = padel->y + movement;
+    float dir;
+    switch (direction) {
+        case PLAYER_UP:
+            dir = -SPEED;
+            break;
+        case PLAYER_DOWN:
+            dir = SPEED;
+            break;
+    }
+    float next_y = padel->y + dir;
     if (next_y + padel->h > WINDOW_HEIGHT || next_y < 0) 
         return;
-    padel->y += movement;
+    padel->y += dir;
     if (ball->ball_owner == PLAYER1) {
         init_ball_for_padel1(ball, padel);
     }
@@ -75,13 +92,22 @@ void move_padel1(
 
 void move_padel2(
         SDL_FRect *padel,
-        float movement,
+        padel_direction_t direction,
         ball_t *ball
         ) {
-    float next_y = padel->y + movement;
+    float dir;
+    switch (direction) {
+        case PLAYER_UP:
+            dir = -SPEED;
+            break;
+        case PLAYER_DOWN:
+            dir = SPEED;
+            break;
+    }
+    float next_y = padel->y + dir;
     if (next_y + padel->h > WINDOW_HEIGHT || next_y < 0) 
         return;
-    padel->y += movement;
+    padel->y += dir;
     if (ball->ball_owner == PLAYER2) {
         init_ball_for_padel2(ball, padel);
     }
@@ -226,11 +252,6 @@ int main(void) {
 
     init_ball_for_padel1(&ball, &padel1);
 
-    // direction_t direction = {
-    //     .x = 10,
-    //     .y = 0,
-    // };
-
     uint8_t player1_score = 0;
     uint8_t player2_score = 0;
 
@@ -254,28 +275,32 @@ int main(void) {
                 if (event.key.scancode == SDL_SCANCODE_UP) {
                     move_padel1(
                             &padel1,
-                            -10,
+                            // -10,
+                            PLAYER_UP,
                             &ball
                             );
                 }
                 if (event.key.scancode == SDL_SCANCODE_DOWN) {
                     move_padel1(
                             &padel1,
-                            10,
+                            // 10,
+                            PLAYER_DOWN,
                             &ball
                             );
                 }
                 if (event.key.scancode == SDL_SCANCODE_K) {
                     move_padel2(
                             &padel2,
-                            -10,
+                            // -10,
+                            PLAYER_UP,
                             &ball
                             );
                 }
                 if (event.key.scancode == SDL_SCANCODE_J) {
                     move_padel2(
                             &padel2,
-                            10,
+                            // 10,
+                            PLAYER_DOWN,
                             &ball
                             );
                 }
