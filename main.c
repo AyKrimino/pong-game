@@ -1,6 +1,7 @@
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_init.h>
+#include <SDL3/SDL_oldnames.h>
 #include <SDL3/SDL_pixels.h>
 #include <SDL3/SDL_rect.h>
 #include <SDL3/SDL_render.h>
@@ -23,11 +24,115 @@
 const int FPS = 60;
 const int DELAY_TIME = 1000 / FPS;
 
-void move_padel(SDL_FRect *padel, float movement) {
+typedef struct Direction {
+    float x;
+    float y;
+} direction_t;
+
+typedef enum BallOwner {
+    PLAYER1,
+    PLAYER2,
+    NONE,
+} ball_owner_t;
+
+typedef struct Ball {
+    SDL_FRect ball;
+    ball_owner_t ball_owner;
+} ball_t;
+
+void init_ball_for_padel1(
+        ball_t *ball,
+        SDL_FRect *padel
+        ){
+    ball->ball_owner = PLAYER1;
+    ball->ball.y = padel->y + padel->h / 2 - ball->ball.h / 2;
+    ball->ball.x = padel->x + padel->w + 1;
+}
+
+void init_ball_for_padel2(
+        ball_t *ball,
+        SDL_FRect *padel
+        ){
+    ball->ball_owner = PLAYER2;
+    ball->ball.y = padel->y + padel->h / 2 - ball->ball.h / 2;
+    ball->ball.x = padel->x - 1 - ball->ball.w;
+}
+
+void move_padel1(
+        SDL_FRect *padel,
+        float movement,
+        ball_t *ball
+        ) {
     float next_y = padel->y + movement;
-    if (next_y + PADEL_HEIGHT > WINDOW_HEIGHT || next_y < 0) 
+    if (next_y + padel->h > WINDOW_HEIGHT || next_y < 0) 
         return;
     padel->y += movement;
+    if (ball->ball_owner == PLAYER1) {
+        init_ball_for_padel1(ball, padel);
+    }
+}
+
+void move_padel2(
+        SDL_FRect *padel,
+        float movement,
+        ball_t *ball
+        ) {
+    float next_y = padel->y + movement;
+    if (next_y + padel->h > WINDOW_HEIGHT || next_y < 0) 
+        return;
+    padel->y += movement;
+    if (ball->ball_owner == PLAYER2) {
+        init_ball_for_padel2(ball, padel);
+    }
+}
+
+void control_ball(
+        ball_t *ball,
+        SDL_FRect *padel1,
+        SDL_FRect *padel2,
+        direction_t *direction,
+        uint8_t *player1_score,
+        uint8_t *player2_score
+        ) {
+    if (ball->ball_owner != NONE) {
+        return;
+    }
+
+    float next_x = ball->ball.x + direction->x;
+    float next_y = ball->ball.y + direction->y;
+
+    if (
+            next_x < padel1->x + padel1->w &&
+            next_y + ball->ball.h >= padel1->y &&
+            next_y <= padel1->y + padel1->h
+       ) {
+        direction->x = 10;
+    }
+
+    if (
+            next_x > padel2->x && 
+            next_y + ball->ball.h >= padel2->y &&
+            next_y <= padel2->y + padel2->h
+       ) {
+        direction->x = -10;
+    }
+
+    ball->ball.x += direction->x;
+    ball->ball.y += direction->y;
+
+    if (ball->ball.x > WINDOW_WIDTH) {
+        (*player1_score)++;
+        direction->x = -10;
+        printf("player1 %d - %d player2\n", *player1_score, *player2_score);
+        init_ball_for_padel2(ball, padel2);
+        return;
+    } else if (ball->ball.x < 0) {
+        (*player2_score)++;
+        direction->x = 10;
+        printf("player1 %d - %d player2\n", *player1_score, *player2_score);
+        init_ball_for_padel1(ball, padel1);
+        return;
+    }
 }
 
 int main(void) {
@@ -88,14 +193,14 @@ int main(void) {
 
     SDL_FRect padel1 = (SDL_FRect) {
         .x = 40,
-        .y = (float)WINDOW_HEIGHT / 2 - (float)PADEL_HEIGHT / 2,
+        .y = (float)WINDOW_HEIGHT - 1.5 * (float)PADEL_HEIGHT,
         .w = PADEL_WIDTH,
         .h = PADEL_HEIGHT
     };
 
     SDL_FRect padel2 = (SDL_FRect) {
         .x = WINDOW_WIDTH - PADEL_WIDTH * 2, 
-        .y = (float)WINDOW_HEIGHT / 2 - (float)PADEL_HEIGHT / 2,
+        .y = 0.5 * (float)PADEL_HEIGHT,
         .w = PADEL_WIDTH,
         .h = PADEL_HEIGHT
     };
@@ -106,6 +211,24 @@ int main(void) {
         .w = 1,
         .h = WINDOW_HEIGHT 
     };
+
+    ball_t ball = (ball_t) {
+        .ball = (SDL_FRect) {
+            .w = 20,
+            .h = 20
+        },
+        .ball_owner = PLAYER1
+    };
+
+    init_ball_for_padel1(&ball, &padel1);
+
+    direction_t direction = {
+        .x = 10,
+        .y = 0,
+    };
+
+    uint8_t player1_score = 0;
+    uint8_t player2_score = 0;
 
     uint8_t running = 1;
     uint32_t frame_start;
@@ -118,33 +241,51 @@ int main(void) {
             if (event.type == SDL_EVENT_QUIT) {
                 running = 0;
             }
+            if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
+                if (event.button.button == SDL_BUTTON_LEFT) {
+                    ball.ball_owner = NONE;
+                }
+            }
             if (event.type == SDL_EVENT_KEY_DOWN) {
                 if (event.key.scancode == SDL_SCANCODE_UP) {
-                    move_padel(
+                    move_padel1(
                             &padel1,
-                            -10
+                            -10,
+                            &ball
                             );
                 }
                 if (event.key.scancode == SDL_SCANCODE_DOWN) {
-                    move_padel(
+                    move_padel1(
                             &padel1,
-                            10
+                            10,
+                            &ball
                             );
                 }
                 if (event.key.scancode == SDL_SCANCODE_K) {
-                    move_padel(
+                    move_padel2(
                             &padel2,
-                            -10
+                            -10,
+                            &ball
                             );
                 }
                 if (event.key.scancode == SDL_SCANCODE_J) {
-                    move_padel(
+                    move_padel2(
                             &padel2,
-                            10
+                            10,
+                            &ball
                             );
                 }
             }
         }
+
+        control_ball(
+                &ball,
+                &padel1,
+                &padel2,
+                &direction,
+                &player1_score,
+                &player2_score
+                );
 
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
         SDL_RenderClear(renderer);
@@ -153,6 +294,7 @@ int main(void) {
         SDL_RenderFillRect(renderer, &padel1);
         SDL_RenderFillRect(renderer, &padel2);
         SDL_RenderFillRect(renderer, &centered_border);
+        SDL_RenderFillRect(renderer, &ball.ball);
 
         SDL_RenderPresent(renderer);
 
