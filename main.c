@@ -276,7 +276,7 @@ int main(void) {
         return EXIT_FAILURE;
    }
 
-   TTF_Font *font = TTF_OpenFont("/usr/share/fonts/noto/NotoSans-Regular.ttf", 64.0f);
+   TTF_Font *font = TTF_OpenFont("./assets/font/NotoSans-Regular.ttf", 64.0f);
    if (font == NULL) {
         fprintf(stderr, "TTF_OpenFont failed: %s\n", SDL_GetError());
         SDL_DestroyRenderer(renderer);
