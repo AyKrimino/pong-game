@@ -13,6 +13,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <SDL3/SDL.h>
+#include <SDL3_ttf/SDL_ttf.h>
 
 #define WINDOW_WIDTH 1280
 #define WINDOW_HEIGHT 720
@@ -261,6 +262,65 @@ int main(void) {
 
     init_ball_for_padel1(&ball, &player1.padel);
 
+   SDL_Color font_color = {
+       .r = 255,
+       .g = 255,
+       .b = 255,
+   };
+
+   if (!TTF_Init()) {
+        fprintf(stderr, "TTF_Init failed: %s\n", SDL_GetError());
+        SDL_DestroyRenderer(renderer);
+        SDL_DestroyWindow(window);
+        SDL_Quit();
+        return EXIT_FAILURE;
+   }
+
+   TTF_Font *font = TTF_OpenFont("/usr/share/fonts/noto/NotoSans-Regular.ttf", 64.0f);
+   if (font == NULL) {
+        fprintf(stderr, "TTF_OpenFont failed: %s\n", SDL_GetError());
+        SDL_DestroyRenderer(renderer);
+        SDL_DestroyWindow(window);
+        TTF_Quit();
+        SDL_Quit();
+        return EXIT_FAILURE;
+   }
+
+   SDL_Surface *score_surface = TTF_RenderText_Blended(
+           font,
+           "0",
+           0,
+           font_color
+           );
+   if (score_surface == NULL) {
+        fprintf(stderr, "TTF_RenderText_Blended failed: %s\n", SDL_GetError());
+        TTF_CloseFont(font);
+        SDL_DestroyRenderer(renderer);
+        SDL_DestroyWindow(window);
+        TTF_Quit();
+        SDL_Quit();
+        return EXIT_FAILURE;
+   }
+
+   SDL_Texture *score_texture = SDL_CreateTextureFromSurface(
+           renderer,
+           score_surface
+           );
+
+   SDL_FRect player1_score_rect = {
+        .x = centered_border.x - score_surface->w - 20,
+        .y = 10.0f,
+        .w = (float)score_surface->w,
+        .h = (float)score_surface->h
+    };
+   SDL_FRect player2_score_rect = {
+        .x = centered_border.x + 20,
+        .y = 10.0f,
+        .w = (float)score_surface->w,
+        .h = (float)score_surface->h
+    };
+    SDL_DestroySurface(score_surface);
+
     uint8_t running = 1;
     uint32_t frame_start;
     int frame_time;
@@ -319,6 +379,18 @@ int main(void) {
         SDL_RenderClear(renderer);
         SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
 
+        SDL_RenderTexture(
+                renderer,
+                score_texture,
+                NULL,
+                &player1_score_rect
+                );
+        SDL_RenderTexture(
+                renderer,
+                score_texture,
+                NULL,
+                &player2_score_rect
+                );
         SDL_RenderFillRect(renderer, &player1.padel);
         SDL_RenderFillRect(renderer, &player2.padel);
         SDL_RenderFillRect(renderer, &centered_border);
@@ -332,8 +404,11 @@ int main(void) {
         }
     }
 
+    SDL_DestroyTexture(texture);
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
+    TTF_CloseFont(font);
+    TTF_Quit();
     SDL_Quit();
 
     return EXIT_SUCCESS;
